@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Riwayat Dispensasi Siswa - Sistem Dispensasi V2">
+    <title>Riwayat Dispensasi - Dispensasi V2</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .search-bar {
+            display: flex;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+            margin-bottom: 1.5rem;
+        }
+
+        .search-bar input,
+        .search-bar select {
+            flex: 1;
+            min-width: 150px;
+        }
+
+        .disp-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 1.25rem 1.5rem;
+            margin-bottom: 1rem;
+            transition: all 0.2s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .disp-card:hover {
+            border-color: var(--primary);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(99, 102, 241, 0.15);
+        }
+
+        .disp-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 1rem;
+            flex-wrap: wrap;
+            margin-bottom: 0.75rem;
+        }
+
+        .disp-kode {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: var(--primary);
+            background: rgba(99, 102, 241, 0.1);
+            padding: 3px 10px;
+            border-radius: 6px;
+        }
+
+        .disp-meta {
+            display: flex;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+            font-size: 0.83rem;
+            color: var(--text-secondary);
+            margin-top: 0.5rem;
+        }
+
+        .disp-meta span {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .disp-alasan {
+            font-size: 0.88rem;
+            color: var(--text);
+            margin-top: 0.5rem;
+        }
+
+        .disp-guru-note {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 0.5rem;
+            border-top: 1px solid var(--border);
+            padding-top: 0.5rem;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 4rem 1rem;
+            color: var(--text-muted);
+        }
+
+        .empty-state .icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+        }
+
+        .copy-btn {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.78rem;
+            transition: all 0.2s;
+        }
+
+        .copy-btn:hover {
+            color: var(--primary);
+            background: rgba(99, 102, 241, 0.1);
+        }
+
+        .filter-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            border-radius: 50px;
+            padding: 4px 12px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .filter-chip.active {
+            background: rgba(99, 102, 241, 0.15);
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .chips {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            margin-bottom: 1.25rem;
+        }
+
+        /* Hamburger menu for mobile */
+        .hamburger-btn {
+            display: none;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            color: var(--text);
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1.1rem;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .hamburger-btn:hover {
+            background: var(--surface-2);
+        }
+
+        .mobile-menu {
+            display: none;
+            flex-direction: column;
+            gap: 0.5rem;
+            position: absolute;
+            top: 64px;
+            right: 1rem;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 0.75rem;
+            z-index: 999;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+            min-width: 160px;
+        }
+
+        .mobile-menu.open {
+            display: flex;
+        }
+
+        @media (max-width: 640px) {
+            .navbar-desktop-links {
+                display: none !important;
+            }
+
+            .hamburger-btn {
+                display: inline-flex !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="bg-animated">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="orb orb-3"></div>
+    </div>
+
+    <nav class="navbar" style="position:relative;">
+        <a href="index.html" class="navbar-brand">
+            <span>🎓</span> Dispensasi V2
+            <span class="brand-version">SISWA</span>
+        </a>
+        <div class="navbar-user">
+            <div class="navbar-desktop-links" style="display:flex;">
+                <a href="index.html" class="btn btn-secondary btn-sm">
+                    <i class="fas fa-plus"></i> Ajukan Baru
+                </a>
+            </div>
+            <!-- Hamburger -->
+            <button class="hamburger-btn" id="hamburger-btn" onclick="toggleMobileMenu()" aria-label="Menu">
+                <i class="fas fa-bars"></i>
+            </button>
+        </div>
+        <!-- Mobile Menu Dropdown -->
+        <div class="mobile-menu" id="mobile-menu">
+            <a href="index.html" class="btn btn-secondary btn-sm" style="text-align:center;">
+                <i class="fas fa-plus"></i> Ajukan Baru
+            </a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div style="margin-bottom:1.5rem;">
+            <h1 style="font-size:1.5rem;font-weight:800;">📋 Riwayat & Cek Status</h1>
+            <p style="color:var(--text-secondary);font-size:0.9rem;">Cari dan pantau status dispensasi berdasarkan NIS
+                atau kode</p>
+        </div>
+
+        <!-- Quick Search by NIS -->
+        <div class="card mb-2">
+            <div class="card-glow"></div>
+            <div class="card-header">
+                <h2><i class="fas fa-search"></i> Cari Dispensasi</h2>
+            </div>
+            <div class="search-bar">
+                <div class="input-icon" style="flex:2">
+                    <input type="text" id="search-input" placeholder="Cari berdasarkan NIS, nama, atau kode DISP-...">
+                    <i class="fas fa-search"></i>
+                </div>
+                <select id="search-kelas" style="max-width:130px;">
+                    <option value="">Semua Kelas</option>
+                    <optgroup label="Kelas 7">
+                        <option>7A</option>
+                        <option>7B</option>
+                        <option>7C</option>
+                        <option>7D</option>
+                        <option>7E</option>
+                        <option>7F</option>
+                        <option>7G</option>
+                        <option>7H</option>
+                    </optgroup>
+                    <optgroup label="Kelas 8">
+                        <option>8A</option>
+                        <option>8B</option>
+                        <option>8C</option>
+                        <option>8D</option>
+                        <option>8E</option>
+                        <option>8F</option>
+                        <option>8G</option>
+                        <option>8H</option>
+                    </optgroup>
+                    <optgroup label="Kelas 9">
+                        <option>9A</option>
+                        <option>9B</option>
+                        <option>9C</option>
+                        <option>9D</option>
+                        <option>9E</option>
+                        <option>9F</option>
+                        <option>9G</option>
+                        <option>9H</option>
+                        <option>9I</option>
+                    </optgroup>
+                </select>
+                <button class="btn btn-primary" onclick="doSearch()">
+                    <i class="fas fa-search"></i> Cari
+                </button>
+            </div>
+
+            <!-- Status filter chips -->
+            <div class="chips" id="status-chips">
+                <button class="filter-chip active" data-status="" onclick="setStatusFilter('')">Semua</button>
+                <button class="filter-chip" data-status="menunggu" onclick="setStatusFilter('menunggu')">⏳
+                    Menunggu</button>
+                <button class="filter-chip" data-status="disetujui" onclick="setStatusFilter('disetujui')">✅
+                    Disetujui</button>
+                <button class="filter-chip" data-status="ditolak" onclick="setStatusFilter('ditolak')">❌
+                    Ditolak</button>
+                <button class="filter-chip" data-status="ditunda" onclick="setStatusFilter('ditunda')">⏸️
+                    Ditunda</button>
+            </div>
+        </div>
+
+        <!-- Quick code lookup -->
+        <div class="card mb-2">
+            <div class="card-glow"></div>
+            <div class="card-header">
+                <h2><i class="fas fa-qrcode"></i> Cek Kode Dispensasi</h2>
+            </div>
+            <div style="display:flex;gap:0.75rem;flex-wrap:wrap;">
+                <div class="input-icon" style="flex:1">
+                    <input type="text" id="quick-kode" placeholder="DISP-2026-XXXXX" style="text-transform:uppercase"
+                        oninput="this.value=this.value.toUpperCase()">
+                    <i class="fas fa-ticket"></i>
+                </div>
+                <button class="btn btn-secondary" onclick="quickCheck()">
+                    <i class="fas fa-magnifying-glass"></i> Cek Status
+                </button>
+            </div>
+            <div id="quick-result" class="mt-2 hidden"></div>
+        </div>
+
+        <!-- Results -->
+        <div id="results-section">
+            <div class="empty-state">
+                <div class="icon">🔍</div>
+                <p>Masukkan NIS, nama, atau kelas untuk melihat riwayat dispensasi.</p>
+                <button class="btn btn-secondary mt-2" onclick="loadAll()">
+                    <i class="fas fa-list"></i> Tampilkan Semua
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <script>
+        const API = '';
+        let allData = [];
+        let activeStatus = '';
+
+        // ===== MOBILE HAMBURGER =====
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobile-menu');
+            menu.classList.toggle('open');
+        }
+        document.addEventListener('click', (e) => {
+            const menu = document.getElementById('mobile-menu');
+            const btn = document.getElementById('hamburger-btn');
+            if (menu && btn && !menu.contains(e.target) && !btn.contains(e.target)) {
+                menu.classList.remove('open');
+            }
+        });
+
+        // ===== STATUS CHIPS =====
+        function setStatusFilter(status) {
+            activeStatus = status;
+            document.querySelectorAll('.filter-chip').forEach(c => {
+                c.classList.toggle('active', c.dataset.status === status);
+            });
+            renderCards(filteredData());
+        }
+
+        function filteredData() {
+            const search = document.getElementById('search-input').value.toLowerCase();
+            const kelas = document.getElementById('search-kelas').value;
+            return allData.filter(d => {
+                const matchSearch = !search ||
+                    (d.nama_siswa || '').toLowerCase().includes(search) ||
+                    (d.nis || '').includes(search) ||
+                    (d.kode_dispensasi || '').toLowerCase().includes(search);
+                const matchKelas = !kelas || d.kelas === kelas;
+                const matchStatus = !activeStatus || d.status === activeStatus;
+                return matchSearch && matchKelas && matchStatus;
+            });
+        }
+
+        // ===== SEARCH =====
+        async function doSearch() {
+            const search = document.getElementById('search-input').value.trim();
+            const kelas = document.getElementById('search-kelas').value;
+
+            if (!search && !kelas) { loadAll(); return; }
+
+            setLoading();
+            try {
+                let url = `/api/dispensations`;
+                const snap = await fetch(url);
+                allData = await snap.json();
+                renderCards(filteredData());
+            } catch {
+                showError();
+            }
+        }
+
+        async function loadAll() {
+            setLoading();
+            try {
+                const resp = await fetch(`${API}/api/dispensations`);
+                allData = await resp.json();
+                renderCards(filteredData());
+            } catch {
+                showError();
+            }
+        }
+
+        // ===== QUICK CODE CHECK =====
+        async function quickCheck() {
+            const kode = document.getElementById('quick-kode').value.trim();
+            if (!kode) { showToast('Masukkan kode dispensasi', 'warning'); return; }
+
+            const resultDiv = document.getElementById('quick-result');
+            resultDiv.classList.remove('hidden');
+            resultDiv.innerHTML = '<div class="spinner" style="margin:0 auto;width:20px;height:20px;border-width:2px;"></div>';
+
+            try {
+                const resp = await fetch(`${API}/api/dispensations?kode=${kode}`);
+                const data = await resp.json();
+                const d = data[0];
+
+                if (d) {
+                    resultDiv.innerHTML = buildCard(d, true);
+                } else {
+                    resultDiv.innerHTML = `<div class="alert alert-danger"><i class="fas fa-exclamation-circle"></i> Kode "${kode}" tidak ditemukan.</div>`;
+                }
+            } catch {
+                resultDiv.innerHTML = '<div class="alert alert-danger"><i class="fas fa-exclamation-circle"></i> Gagal terhubung ke server.</div>';
+            }
+        }
+
+        // ===== RENDER =====
+        function renderCards(data) {
+            const section = document.getElementById('results-section');
+            if (!data.length) {
+                section.innerHTML = `<div class="empty-state"><div class="icon">📭</div><p>Tidak ada data yang cocok.</p></div>`;
+                return;
+            }
+
+            section.innerHTML = `
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+                    <span style="font-size:0.85rem;color:var(--text-muted);">${data.length} dispensasi ditemukan</span>
+                </div>
+                ${data.map(d => buildCard(d)).join('')}
+            `;
+        }
+
+        function buildCard(d, compact = false) {
+            const statusMap = {
+                menunggu: { badge: 'badge-menunggu', icon: 'fa-clock', label: 'Menunggu' },
+                disetujui: { badge: 'badge-disetujui', icon: 'fa-check', label: 'Disetujui' },
+                ditolak: { badge: 'badge-ditolak', icon: 'fa-times', label: 'Ditolak' },
+                ditunda: { badge: 'badge-ditunda', icon: 'fa-pause', label: 'Ditunda' },
+            };
+            const st = statusMap[d.status] || { badge: '', icon: 'fa-circle', label: d.status };
+            const tgl = d.tanggal_dispensasi
+                ? new Date(d.tanggal_dispensasi).toLocaleDateString('id-ID', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' })
+                : '-';
+
+            const leftBar = {
+                disetujui: 'border-left: 4px solid #10b981;',
+                ditolak: 'border-left: 4px solid #ef4444;',
+                menunggu: 'border-left: 4px solid #f59e0b;',
+                ditunda: 'border-left: 4px solid #3b82f6;',
+            }[d.status] || '';
+
+            return `<div class="disp-card" style="${leftBar}">
+                <div class="disp-card-header">
+                    <div>
+                        <div style="font-weight:700;font-size:1rem;">${d.nama_siswa || '-'}</div>
+                        <div style="font-size:0.82rem;color:var(--text-muted)">NIS: ${d.nis || '-'} · Kelas ${d.kelas || '-'}</div>
+                    </div>
+                    <span class="badge ${st.badge}"><i class="fas ${st.icon}"></i> ${st.label}</span>
+                </div>
+                <div class="disp-alasan"><i class="fas fa-quote-left" style="font-size:0.7rem;margin-right:5px;opacity:0.5"></i>${d.alasan}</div>
+                <div class="disp-meta">
+                    <span><i class="fas fa-calendar"></i> ${tgl}</span>
+                    <span><i class="fas fa-clock"></i> ${d.jam_mulai || '-'} – ${d.jam_selesai || '-'}</span>
+                    <span style="font-family:'JetBrains Mono',monospace;font-size:0.75rem;">
+                        ${d.kode_dispensasi}
+                        <button class="copy-btn" onclick="copyKode('${d.kode_dispensasi}')" title="Salin kode">
+                            <i class="fas fa-copy"></i>
+                        </button>
+                    </span>
+                    ${d.wa_sent ? '<span style="color:#22c55e"><i class="fab fa-whatsapp"></i> WA Terkirim</span>' : ''}
+                </div>
+                ${d.catatan_guru ? `<div class="disp-guru-note"><i class="fas fa-user-tie" style="margin-right:5px;"></i><strong>Catatan Guru:</strong> ${d.catatan_guru}</div>` : ''}
+            </div>`;
+        }
+
+        function setLoading() {
+            document.getElementById('results-section').innerHTML = `
+                <div class="empty-state"><div class="spinner" style="margin:0 auto 1rem;width:36px;height:36px;"></div><p style="color:var(--text-muted)">Memuat data...</p></div>`;
+        }
+        function showError() {
+            document.getElementById('results-section').innerHTML =
+                '<div class="alert alert-danger"><i class="fas fa-exclamation-circle"></i> Gagal menghubungi server. Pastikan koneksi internet aktif.</div>';
+        }
+
+        // ===== UTILS =====
+        function copyKode(kode) {
+            navigator.clipboard.writeText(kode).then(() => showToast('Kode disalin: ' + kode, 'success'));
+        }
+
+        function showToast(message, type = 'success') {
+            const c = document.getElementById('toast-container');
+            const t = document.createElement('div');
+            t.className = `toast ${type}`;
+            const icons = { success: 'check-circle', danger: 'exclamation-circle', warning: 'triangle-exclamation' };
+            t.innerHTML = `<i class="fas fa-${icons[type] || 'info-circle'}"></i> ${message}`;
+            c.appendChild(t);
+            setTimeout(() => { t.style.opacity = '0'; t.style.transform = 'translateX(60px)'; t.style.transition = 'all 0.4s ease'; setTimeout(() => t.remove(), 400); }, 4000);
+        }
+
+        // Live search on input
+        document.getElementById('search-input').addEventListener('input', () => {
+            if (allData.length) renderCards(filteredData());
+        });
+        document.getElementById('search-kelas').addEventListener('change', () => {
+            if (allData.length) renderCards(filteredData());
+        });
+    </script>
+</body>
+
+</html>

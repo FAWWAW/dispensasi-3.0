@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Login Guru - Sistem Dispensasi Siswa V2">
+    <title>Login Guru - Dispensasi V2</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .login-wrap {
+            width: 100%;
+            max-width: 420px;
+            padding: 1rem;
+            z-index: 1;
+            position: relative;
+        }
+
+        .login-hero {
+            text-align: center;
+            padding: 1.5rem 0 1rem;
+        }
+
+        .login-logo {
+            font-size: 3.5rem;
+            margin-bottom: 0.75rem;
+            animation: logoFloat 3s ease-in-out infinite;
+            filter: drop-shadow(0 0 30px var(--primary-glow));
+        }
+
+        .login-logo-sub {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .credential-hint {
+            text-align: center;
+            padding: 1rem;
+            border-top: 1px solid var(--border);
+            margin-top: 1rem;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .credential-hint code {
+            background: var(--surface-2);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--text-secondary);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="bg-animated">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="orb orb-3"></div>
+    </div>
+
+    <div class="login-wrap">
+        <div class="login-hero">
+            <div class="login-logo">👨‍🏫</div>
+            <h1
+                style="font-size:1.6rem;font-weight:800;background:linear-gradient(135deg,#f1f5f9,#6366f1);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">
+                Portal Guru</h1>
+            <p class="login-logo-sub">Dispensasi Siswa V2 — Kelola dan pantau dispensasi siswa</p>
+        </div>
+
+        <div class="card">
+            <div class="card-glow"></div>
+            <div class="card-header">
+                <h2><i class="fas fa-user-shield"></i> Login Guru</h2>
+            </div>
+
+            <form id="login-form">
+                <div class="form-group">
+                    <label for="username">Username</label>
+                    <div class="input-icon">
+                        <input type="text" id="username" placeholder="Masukkan username" required
+                            autocomplete="username">
+                        <i class="fas fa-user"></i>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <div class="input-icon">
+                        <input type="password" id="password" placeholder="Masukkan password" required
+                            autocomplete="current-password">
+                        <i class="fas fa-lock"></i>
+                    </div>
+                </div>
+
+                <div id="login-error" class="alert alert-danger hidden mb-2">
+                    <i class="fas fa-exclamation-circle"></i>
+                    <span>Username atau password salah!</span>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-block btn-lg" id="login-btn">
+                    <i class="fas fa-sign-in-alt"></i> Masuk
+                </button>
+            </form>
+
+
+        </div>
+
+        <div class="text-center mt-2">
+            <a href="index.html" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Kembali ke Halaman Siswa
+            </a>
+        </div>
+
+        <p class="text-center mt-2" style="color:var(--text-muted);font-size:0.78rem;">
+            © 2026 Sistem Dispensasi Siswa V2
+        </p>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <script>
+        const API = '';
+
+        // If already logged in, redirect
+        const stored = localStorage.getItem('currentTeacher');
+        if (stored) { window.location.href = 'teacher-dashboard.html'; }
+
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const btn = document.getElementById('login-btn');
+            const errDiv = document.getElementById('login-error');
+
+            btn.disabled = true;
+            btn.innerHTML = '<div class="spinner" style="width:18px;height:18px;border-width:2px;display:inline-block;vertical-align:middle;margin-right:6px;"></div> Memproses...';
+            errDiv.classList.add('hidden');
+
+            try {
+                const resp = await fetch(`${API}/api/auth/teacher`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+                const data = await resp.json();
+
+                if (resp.ok && data.teacher) {
+                    localStorage.setItem('currentTeacher', JSON.stringify(data.teacher));
+                    window.location.href = 'teacher-dashboard.html';
+                } else {
+                    errDiv.classList.remove('hidden');
+                }
+            } catch {
+                errDiv.innerHTML = '<i class="fas fa-exclamation-circle"></i> <span>Tidak dapat terhubung ke server. Pastikan server berjalan.</span>';
+                errDiv.classList.remove('hidden');
+            }
+
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-sign-in-alt"></i> Masuk';
+        });
+    </script>
+</body>
+
+</html>

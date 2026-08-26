@@ -1,0 +1,1105 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Sistem Dispensasi Siswa V2 - Ajukan izin keluar sekolah dengan mudah dan aman">
+    <title>Dispensasi Siswa V2 - Ajukan Izin</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /* Hamburger menu for mobile */
+        .hamburger-btn {
+            display: none;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            color: var(--text);
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1.1rem;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .hamburger-btn:hover {
+            background: var(--surface-2);
+        }
+
+        .mobile-menu {
+            display: none;
+            flex-direction: column;
+            gap: 0.5rem;
+            position: absolute;
+            top: 64px;
+            right: 1rem;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 0.75rem;
+            z-index: 999;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+            min-width: 160px;
+        }
+
+        .mobile-menu.open {
+            display: flex;
+        }
+
+        @media (max-width: 640px) {
+            .navbar-desktop-links {
+                display: none !important;
+            }
+
+            .hamburger-btn {
+                display: inline-flex !important;
+            }
+        }
+
+        /* Receipt Modal */
+        .receipt-card {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            border: 1px solid rgba(99, 102, 241, 0.4);
+            border-radius: 16px;
+            padding: 1.5rem;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .receipt-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #6366f1, #8b5cf6, #ec4899);
+        }
+
+        .receipt-logo {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .receipt-title {
+            font-size: 1.1rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #a5b4fc, #e879f9);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.25rem;
+        }
+
+        .receipt-subtitle {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-bottom: 1.25rem;
+        }
+
+        .receipt-kode {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.3rem;
+            font-weight: 800;
+            color: #a5b4fc;
+            letter-spacing: 2px;
+            background: rgba(99, 102, 241, 0.15);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            border-radius: 8px;
+            padding: 0.5rem 1rem;
+            display: inline-block;
+            margin-bottom: 1.25rem;
+        }
+
+        .receipt-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.82rem;
+            padding: 0.4rem 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .receipt-row:last-child {
+            border-bottom: none;
+        }
+
+        .receipt-row .label {
+            color: var(--text-muted);
+        }
+
+        .receipt-row .val {
+            color: var(--text);
+            font-weight: 600;
+            text-align: right;
+            max-width: 60%;
+        }
+
+        .receipt-status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(245, 158, 11, 0.15);
+            color: #fbbf24;
+            border: 1px solid rgba(245, 158, 11, 0.3);
+            border-radius: 50px;
+            padding: 4px 12px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            margin-top: 1rem;
+        }
+
+        .receipt-watermark {
+            position: absolute;
+            bottom: 8px;
+            right: 12px;
+            font-size: 0.65rem;
+            color: rgba(255, 255, 255, 0.15);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .receipt-saved-note {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 0.75rem;
+            font-style: italic;
+        }
+
+        /* Submit Verification Modal */
+        .verify-modal-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: rgba(239, 68, 68, 0.15);
+            border: 2px solid rgba(239, 68, 68, 0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            margin: 0 auto 1rem;
+        }
+
+        .verify-checklist {
+            list-style: none;
+            padding: 0;
+            text-align: left;
+            margin: 1rem 0;
+        }
+
+        .verify-checklist li {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+        }
+
+        .verify-checklist li i {
+            color: #f59e0b;
+            margin-top: 2px;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- GPS Banner -->
+    <div id="gps-banner">
+        <i class="fas fa-location-slash"></i>
+        <strong>Aktifkan lokasi Anda untuk melanjutkan pengisian formulir.</strong>
+        Tombol submit dinonaktifkan hingga izin GPS diberikan.
+        <button onclick="retryGPS()"
+            style="margin-left:1rem;background:rgba(255,255,255,0.2);border:1px solid rgba(255,255,255,0.4);color:white;padding:4px 12px;border-radius:6px;cursor:pointer;font-size:0.82rem;">
+            <i class="fas fa-redo"></i> Coba Lagi
+        </button>
+    </div>
+
+    <!-- Animated Background -->
+    <div class="bg-animated">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="orb orb-3"></div>
+    </div>
+
+    <!-- Navbar -->
+    <nav class="navbar" style="position:relative;">
+        <a href="index.html" class="navbar-brand">
+            <span>🎓</span> Dispensasi Siswa
+            <span class="brand-version">V2</span>
+        </a>
+        <div class="navbar-user">
+            <!-- Desktop links -->
+            <div class="navbar-desktop-links" style="display:flex;align-items:center;gap:0.5rem;">
+                <div id="gps-indicator" class="gps-status inactive">
+                    <div class="gps-dot"></div> GPS
+                </div>
+                <a href="student-dashboard.html" class="btn btn-secondary btn-sm">
+                    <i class="fas fa-list"></i> Riwayat
+                </a>
+                <a href="login.html" class="btn btn-secondary btn-sm">
+                    <i class="fas fa-user-shield"></i> Login Guru
+                </a>
+            </div>
+            <!-- Mobile GPS indicator always visible -->
+            <div id="gps-indicator-mobile" class="gps-status inactive" style="display:none;">
+                <div class="gps-dot"></div>
+            </div>
+            <!-- Hamburger -->
+            <button class="hamburger-btn" id="hamburger-btn" onclick="toggleMobileMenu()" aria-label="Menu">
+                <i class="fas fa-bars"></i>
+            </button>
+        </div>
+        <!-- Mobile Menu Dropdown -->
+        <div class="mobile-menu" id="mobile-menu">
+            <a href="student-dashboard.html" class="btn btn-secondary btn-sm" style="text-align:center;">
+                <i class="fas fa-list"></i> Riwayat
+            </a>
+            <a href="login.html" class="btn btn-secondary btn-sm" style="text-align:center;">
+                <i class="fas fa-user-shield"></i> Login Guru
+            </a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- Hero Section -->
+        <div class="hero">
+            <div class="hero-logo">🎓</div>
+            <h1>Sistem Dispensasi Siswa</h1>
+            <p>Ajukan izin keluar sekolah dengan cepat, mudah, dan transparan</p>
+        </div>
+
+        <!-- Clock Widget -->
+        <div style="text-align:center;margin-bottom:2rem;">
+            <div class="clock-widget" style="display:inline-flex;">
+                <div class="clock-time" id="clock-time">00:00:00</div>
+                <div class="clock-date" id="clock-date">-</div>
+            </div>
+        </div>
+
+        <div class="grid-2">
+            <!-- Form Pengajuan -->
+            <div class="card">
+                <div class="card-glow"></div>
+                <div class="card-header">
+                    <h2><i class="fas fa-file-alt"></i> Ajukan Dispensasi</h2>
+                </div>
+
+                <form id="dispensation-form">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="student-name">Nama Lengkap <span style="color:var(--danger)">*</span></label>
+                            <div class="input-icon">
+                                <input type="text" id="student-name" placeholder="Nama lengkap siswa" required>
+                                <i class="fas fa-user"></i>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="student-nis">NIS <span style="color:var(--danger)">*</span></label>
+                            <div class="input-icon">
+                                <input type="text" id="student-nis" placeholder="Nomor Induk Siswa" required>
+                                <i class="fas fa-id-card"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="student-class">Kelas <span style="color:var(--danger)">*</span></label>
+                        <div class="input-icon">
+                            <select id="student-class" required>
+                                <option value="" disabled selected>Pilih Kelas</option>
+                                <optgroup label="Kelas 7">
+                                    <option value="7A">7A</option>
+                                    <option value="7B">7B</option>
+                                    <option value="7C">7C</option>
+                                    <option value="7D">7D</option>
+                                    <option value="7E">7E</option>
+                                    <option value="7F">7F</option>
+                                    <option value="7G">7G</option>
+                                    <option value="7H">7H</option>
+                                </optgroup>
+                                <optgroup label="Kelas 8">
+                                    <option value="8A">8A</option>
+                                    <option value="8B">8B</option>
+                                    <option value="8C">8C</option>
+                                    <option value="8D">8D</option>
+                                    <option value="8E">8E</option>
+                                    <option value="8F">8F</option>
+                                    <option value="8G">8G</option>
+                                    <option value="8H">8H</option>
+                                </optgroup>
+                                <optgroup label="Kelas 9">
+                                    <option value="9A">9A</option>
+                                    <option value="9B">9B</option>
+                                    <option value="9C">9C</option>
+                                    <option value="9D">9D</option>
+                                    <option value="9E">9E</option>
+                                    <option value="9F">9F</option>
+                                    <option value="9G">9G</option>
+                                    <option value="9H">9H</option>
+                                    <option value="9I">9I</option>
+                                </optgroup>
+                            </select>
+                            <i class="fas fa-chalkboard" style="top:50%;transform:translateY(-50%)"></i>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="leave-date">Tanggal Dispensasi <span style="color:var(--danger)">*</span></label>
+                        <div class="input-icon">
+                            <input type="date" id="leave-date" required>
+                            <i class="fas fa-calendar"></i>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="jam-mulai">Jam Mulai <span style="color:var(--danger)">*</span></label>
+                            <div class="input-icon">
+                                <input type="time" id="jam-mulai" required>
+                                <i class="fas fa-clock"></i>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="jam-selesai">Jam Selesai <span style="color:var(--danger)">*</span></label>
+                            <div class="input-icon">
+                                <input type="time" id="jam-selesai" required>
+                                <i class="fas fa-clock"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="reason">Alasan Dispensasi <span style="color:var(--danger)">*</span></label>
+                        <div class="input-icon">
+                            <input type="text" id="reason" placeholder="Contoh: Izin ke dokter, acara keluarga..."
+                                required>
+                            <i class="fas fa-comment-alt"></i>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="keterangan">Keterangan Tambahan</label>
+                        <textarea id="keterangan" placeholder="Detail tambahan jika diperlukan (opsional)"
+                            rows="3"></textarea>
+                    </div>
+
+                    <!-- GPS Status in Form -->
+                    <div id="form-gps-status" style="margin-bottom:1rem;" class="alert alert-warning">
+                        <i class="fas fa-location-dot"></i>
+                        <span>Mendeteksi lokasi GPS... <div class="spinner"
+                                style="display:inline-block;width:14px;height:14px;border-width:2px;vertical-align:middle;margin-left:6px;">
+                            </div></span>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-block btn-lg" id="submit-btn" disabled>
+                        <i class="fas fa-paper-plane"></i> Submit Dispensasi
+                    </button>
+                </form>
+            </div>
+
+            <!-- Tracking & Info -->
+            <div>
+                <!-- Tracking Card -->
+                <div class="card mb-2">
+                    <div class="card-glow"></div>
+                    <div class="card-header">
+                        <h2><i class="fas fa-search"></i> Cek Status Dispensasi</h2>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="tracking-code">Kode Dispensasi</label>
+                        <div class="input-icon">
+                            <input type="text" id="tracking-code" placeholder="Contoh: DISP-2026-0001"
+                                style="text-transform: uppercase;">
+                            <i class="fas fa-search"></i>
+                        </div>
+                    </div>
+
+                    <button class="btn btn-secondary btn-block" onclick="checkStatus()">
+                        <i class="fas fa-magnifying-glass"></i> Cek Status
+                    </button>
+
+                    <div id="tracking-result" class="mt-2 hidden"></div>
+                </div>
+
+                <!-- Info card -->
+                <div class="card">
+                    <div class="card-glow"></div>
+                    <div class="card-header">
+                        <h2><i class="fas fa-circle-info"></i> Cara Pengajuan</h2>
+                    </div>
+                    <ol style="padding-left:1.25rem;color:var(--text-secondary);font-size:0.88rem;line-height:2;">
+                        <li>Izinkan akses <strong style="color:var(--text)">lokasi GPS</strong> di browser</li>
+                        <li>Isi formulir dengan data lengkap dan benar</li>
+                        <li>Klik <strong style="color:var(--text)">Submit Dispensasi</strong></li>
+                        <li>Kirim notifikasi <strong style="color:#22c55e">WhatsApp ke Admin</strong> (<em>wajib</em>)
+                        </li>
+                        <li>Simpan <strong style="color:var(--primary)">kode dispensasi</strong> untuk tracking</li>
+                    </ol>
+                    <div class="alert alert-info mt-2" style="font-size:0.82rem;">
+                        <i class="fas fa-phone"></i>
+                        <span>Admin WhatsApp: <strong>+62 858-6990-8475</strong></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== Submit Verification Modal ===== -->
+    <div class="modal-overlay" id="verify-modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3><i class="fas fa-exclamation-triangle" style="color:#f59e0b"></i> Konfirmasi Pengajuan</h3>
+            </div>
+            <div class="modal-body">
+                <div class="verify-modal-icon">⚠️</div>
+                <div class="alert"
+                    style="background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);border-radius:10px;padding:1rem;margin-bottom:1rem;">
+                    <strong style="color:#f87171;font-size:0.9rem;">⚠️ PERINGATAN KERAS</strong>
+                    <p style="color:var(--text-secondary);font-size:0.82rem;margin-top:0.5rem;">
+                        Sistem dispensasi ini adalah fasilitas resmi sekolah. Penyalahgunaan sistem akan ditindaklanjuti
+                        secara serius.
+                    </p>
+                </div>
+                <ul class="verify-checklist">
+                    <li><i class="fas fa-exclamation-circle"></i> Data yang dimasukkan harus benar dan valid.</li>
+                    <li><i class="fas fa-exclamation-circle"></i> Pengajuan palsu atau iseng akan dicatat dan dilaporkan
+                        ke wali kelas.</li>
+                    <li><i class="fas fa-exclamation-circle"></i> Setelah submit, Anda <strong
+                            style="color:white">WAJIB</strong> mengirim notifikasi WhatsApp ke guru BK.</li>
+                    <li><i class="fas fa-exclamation-circle"></i> Jangan dibuat mainan — jika digunakan sembarangan,
+                        akses dapat diblokir.</li>
+                </ul>
+                <div id="verify-summary"
+                    style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:0.875rem;font-size:0.83rem;">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="hideModal('verify-modal')">Batal</button>
+                <button class="btn btn-danger" onclick="proceedSubmit()" id="confirm-submit-btn">
+                    <i class="fas fa-paper-plane"></i> Ya, Submit Sekarang
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== WhatsApp Mandatory Modal ===== -->
+    <div class="modal-overlay wa-required" id="wa-modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3><i class="fab fa-whatsapp" style="color:#22c55e"></i> Kirim Notifikasi WhatsApp</h3>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-warning mb-2" style="font-size:0.85rem;">
+                    <i class="fas fa-triangle-exclamation"></i>
+                    <span><strong>Wajib!</strong> Kirim pesan ke Guru BK sebelum menutup halaman ini.</span>
+                </div>
+
+                <p style="font-size:0.85rem;color:var(--text-secondary);margin-bottom:0.75rem;">
+                    Dispensasi Anda telah berhasil diajukan dengan kode:
+                </p>
+
+                <div class="tracking-code mb-2" id="wa-disp-code">-</div>
+
+                <div class="wa-preview-label">Preview Pesan WhatsApp</div>
+                <div class="wa-preview" id="wa-message-preview">-</div>
+
+                <button class="btn btn-wa btn-block" id="wa-send-btn" onclick="sendWAMessage()">
+                    <i class="fab fa-whatsapp"></i> Kirim Pesan ke WA Guru BK
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== Receipt / Bukti Modal ===== -->
+    <div class="modal-overlay" id="receipt-modal">
+        <div class="modal" style="max-width:420px;">
+            <div class="modal-header">
+                <h3><i class="fas fa-receipt" style="color:var(--primary)"></i> Bukti Pengajuan</h3>
+                <button class="modal-close" onclick="hideModal('receipt-modal')">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="receipt-card" id="receipt-card">
+                    <div class="receipt-logo">🎓</div>
+                    <div class="receipt-title">DISPENSASI SISWA</div>
+                    <div class="receipt-subtitle">SIHEKA — Sistem Dispensasi V2</div>
+                    <div class="receipt-kode" id="receipt-kode">-</div>
+                    <div style="margin:0 0.5rem;">
+                        <div class="receipt-row">
+                            <span class="label">Nama</span>
+                            <span class="val" id="receipt-nama">-</span>
+                        </div>
+                        <div class="receipt-row">
+                            <span class="label">NIS</span>
+                            <span class="val" id="receipt-nis">-</span>
+                        </div>
+                        <div class="receipt-row">
+                            <span class="label">Kelas</span>
+                            <span class="val" id="receipt-kelas">-</span>
+                        </div>
+                        <div class="receipt-row">
+                            <span class="label">Tanggal</span>
+                            <span class="val" id="receipt-tanggal">-</span>
+                        </div>
+                        <div class="receipt-row">
+                            <span class="label">Jam</span>
+                            <span class="val" id="receipt-jam">-</span>
+                        </div>
+                        <div class="receipt-row">
+                            <span class="label">Alasan</span>
+                            <span class="val" id="receipt-alasan">-</span>
+                        </div>
+                        <div class="receipt-row">
+                            <span class="label">Diajukan</span>
+                            <span class="val" id="receipt-waktu">-</span>
+                        </div>
+                    </div>
+                    <div class="receipt-status-badge">
+                        <i class="fas fa-clock"></i> Menunggu Persetujuan
+                    </div>
+                    <div class="receipt-saved-note">Screenshot halaman ini sebagai bukti pengajuan</div>
+                    <div class="receipt-watermark" id="receipt-watermark">-</div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="hideModal('receipt-modal')">Tutup</button>
+                <button class="btn btn-primary" onclick="copyTrackingCode()">
+                    <i class="fas fa-copy"></i> Salin Kode
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== Developer Login Modal ===== -->
+    <div class="modal-overlay" id="dev-modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3><i class="fas fa-terminal" style="color:var(--primary)"></i> Developer Access</h3>
+                <button class="modal-close" onclick="hideModal('dev-modal')">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Username</label>
+                    <div class="input-icon">
+                        <input type="text" id="dev-username" placeholder="Developer username">
+                        <i class="fas fa-user-code"></i>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <div class="input-icon">
+                        <input type="password" id="dev-password" placeholder="Developer password">
+                        <i class="fas fa-lock"></i>
+                    </div>
+                </div>
+                <div id="dev-error" class="alert alert-danger hidden">
+                    <i class="fas fa-times-circle"></i> Kredensial tidak valid
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="hideModal('dev-modal')">Batal</button>
+                <button class="btn btn-primary" onclick="devLogin()">
+                    <i class="fas fa-sign-in-alt"></i> Login
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== Footer ===== -->
+    <footer>
+        <p>© 2026 Sistem Dispensasi Siswa V2 · Dibuat untuk kemudahan dan transparansi</p>
+        <div style="margin-top:0.5rem;color:var(--text-muted);font-size:0.78rem;">
+            Real-time GPS · WhatsApp Notifikasi · AI Asisten
+        </div>
+        <button class="dev-access-btn" onclick="showModal('dev-modal')">
+            <i class="fas fa-terminal"></i> Dev Access
+        </button>
+    </footer>
+
+    <!-- ===== AI Chatbot Widget ===== -->
+    <button class="ai-fab" id="ai-fab" onclick="toggleAIPanel()" title="AI Asisten Dispensasi">
+        🤖
+    </button>
+
+    <div class="ai-panel" id="ai-panel">
+        <div class="ai-panel-header">
+            <div class="ai-avatar">🤖</div>
+            <div>
+                <div class="title">AI Asisten Dispensasi</div>
+                <div class="subtitle">Siap membantu 24/7</div>
+            </div>
+            <button class="ai-close-btn" onclick="toggleAIPanel()">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="ai-messages" id="ai-messages">
+            <div class="ai-msg bot">
+                <div class="ai-msg-bubble">
+                    Halo! 👋 Saya AI Asisten Dispensasi SIHEKA. Saya siap membantu menjawab pertanyaan seputar proses
+                    pengajuan
+                    dispensasi sekolah. Ada yang ingin Anda tanyakan?
+                </div>
+            </div>
+        </div>
+        <div class="ai-input-area">
+            <textarea class="ai-input" id="ai-input" placeholder="Ketik pertanyaan..." rows="1"
+                onkeydown="handleAIKey(event)"></textarea>
+            <button class="ai-send-btn" id="ai-send-btn" onclick="sendAIMessage()">
+                <i class="fas fa-paper-plane"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        const API = '';
+        let gpsGranted = false;
+        let userLocation = null;
+        let currentDispCode = null;
+        let currentDispId = null;
+        let waMessageSent = false;
+        let aiSessionId = 'sess_' + Math.random().toString(36).slice(2);
+        let aiOpen = false;
+        let pendingFormData = null; // holds form data awaiting confirm
+
+        // ===== MOBILE HAMBURGER =====
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobile-menu');
+            menu.classList.toggle('open');
+        }
+        document.addEventListener('click', (e) => {
+            const menu = document.getElementById('mobile-menu');
+            const btn = document.getElementById('hamburger-btn');
+            if (!menu.contains(e.target) && !btn.contains(e.target)) {
+                menu.classList.remove('open');
+            }
+        });
+
+        // Show/hide mobile GPS indicator
+        function updateMobileGPSIndicator() {
+            const isMobile = window.matchMedia('(max-width: 640px)').matches;
+            const mobileGps = document.getElementById('gps-indicator-mobile');
+            if (mobileGps) {
+                mobileGps.style.display = isMobile ? 'inline-flex' : 'none';
+            }
+        }
+        window.addEventListener('resize', updateMobileGPSIndicator);
+        updateMobileGPSIndicator();
+
+        // ===== CLOCK =====
+        function startClock() {
+            function tick() {
+                const now = new Date();
+                document.getElementById('clock-time').textContent = now.toLocaleTimeString('id-ID');
+                document.getElementById('clock-date').textContent = now.toLocaleDateString('id-ID', {
+                    weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+                });
+            }
+            tick();
+            setInterval(tick, 1000);
+        }
+        startClock();
+
+        // Set default date to today
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('leave-date').value = today;
+        document.getElementById('leave-date').min = today;
+
+        // ===== GPS LOCATION =====
+        function updateGPSUI(granted) {
+            gpsGranted = granted;
+            const banner = document.getElementById('gps-banner');
+            const indicator = document.getElementById('gps-indicator');
+            const indicatorMobile = document.getElementById('gps-indicator-mobile');
+            const submitBtn = document.getElementById('submit-btn');
+            const formGPS = document.getElementById('form-gps-status');
+
+            if (granted) {
+                banner.classList.remove('show');
+                indicator.className = 'gps-status active';
+                indicator.innerHTML = '<div class="gps-dot"></div> GPS Aktif';
+                if (indicatorMobile) { indicatorMobile.className = 'gps-status active'; indicatorMobile.innerHTML = '<div class="gps-dot"></div>'; }
+                submitBtn.disabled = false;
+                formGPS.className = 'alert alert-success';
+                formGPS.innerHTML = '<i class="fas fa-location-dot"></i> <span>Lokasi GPS terdeteksi. Koordinat akan dicatat saat submit.</span>';
+            } else {
+                banner.classList.add('show');
+                indicator.className = 'gps-status inactive';
+                indicator.innerHTML = '<div class="gps-dot"></div> GPS';
+                if (indicatorMobile) { indicatorMobile.className = 'gps-status inactive'; indicatorMobile.innerHTML = '<div class="gps-dot"></div>'; }
+                submitBtn.disabled = true;
+                formGPS.className = 'alert alert-danger';
+                formGPS.innerHTML = '<i class="fas fa-location-slash"></i> <span>GPS belum diizinkan. Aktifkan lokasi untuk melanjutkan.</span>';
+            }
+        }
+
+        function requestGPS() {
+            if (!navigator.geolocation) {
+                showToast('Browser tidak mendukung GPS', 'warning');
+                updateGPSUI(false);
+                return;
+            }
+            const formGPS = document.getElementById('form-gps-status');
+            formGPS.className = 'alert alert-warning';
+            formGPS.innerHTML = '<i class="fas fa-location-dot"></i> <span>Meminta izin lokasi GPS... <div class="spinner" style="display:inline-block;width:14px;height:14px;border-width:2px;vertical-align:middle;margin-left:6px;"></div></span>';
+
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    userLocation = { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy };
+                    updateGPSUI(true);
+                    startLocationWatch();
+                },
+                (err) => {
+                    updateGPSUI(false);
+                    if (err.code === 1) showToast('Izin lokasi ditolak. Aktifkan GPS untuk melanjutkan.', 'danger');
+                },
+                { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+            );
+        }
+
+        function startLocationWatch() {
+            navigator.geolocation.watchPosition(
+                (pos) => {
+                    userLocation = { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy };
+                    if (!gpsGranted) updateGPSUI(true);
+                },
+                () => { },
+                { enableHighAccuracy: true }
+            );
+        }
+
+        function retryGPS() { requestGPS(); }
+        requestGPS();
+
+        // ===== FORM SUBMIT — Step 1: Show Verification Dialog =====
+        document.getElementById('dispensation-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            if (!gpsGranted || !userLocation) {
+                showToast('Aktifkan GPS terlebih dahulu!', 'danger');
+                requestGPS();
+                return;
+            }
+
+            const nama = document.getElementById('student-name').value.trim();
+            const nis = document.getElementById('student-nis').value.trim();
+            const kelas = document.getElementById('student-class').value;
+            const tanggal = document.getElementById('leave-date').value;
+            const jam_mulai = document.getElementById('jam-mulai').value;
+            const jam_selesai = document.getElementById('jam-selesai').value;
+            const alasan = document.getElementById('reason').value.trim();
+            const keterangan = document.getElementById('keterangan').value.trim();
+
+            if (!jam_selesai || jam_selesai <= jam_mulai) {
+                showToast('Jam selesai harus setelah jam mulai!', 'warning');
+                return;
+            }
+
+            // Store pending data
+            pendingFormData = { nama, nis, kelas, tanggal, jam_mulai, jam_selesai, alasan, keterangan };
+
+            // Show verify summary
+            const tglFormatted = new Date(tanggal).toLocaleDateString('id-ID', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
+            document.getElementById('verify-summary').innerHTML = `
+                <div style="display:grid;grid-template-columns:auto 1fr;gap:0.3rem 1rem;font-size:0.83rem;">
+                    <span style="color:var(--text-muted)">Nama:</span><strong>${nama}</strong>
+                    <span style="color:var(--text-muted)">NIS:</span><strong>${nis}</strong>
+                    <span style="color:var(--text-muted)">Kelas:</span><strong>${kelas}</strong>
+                    <span style="color:var(--text-muted)">Tanggal:</span><strong>${tglFormatted}</strong>
+                    <span style="color:var(--text-muted)">Jam:</span><strong>${jam_mulai} – ${jam_selesai}</strong>
+                    <span style="color:var(--text-muted)">Alasan:</span><strong>${alasan}</strong>
+                </div>
+            `;
+
+            showModal('verify-modal');
+        });
+
+        // ===== FORM SUBMIT — Step 2: Actually submit after confirm =====
+        async function proceedSubmit() {
+            if (!pendingFormData) return;
+            const { nama, nis, kelas, tanggal, jam_mulai, jam_selesai, alasan, keterangan } = pendingFormData;
+
+            hideModal('verify-modal');
+
+            const btn = document.getElementById('submit-btn');
+            btn.disabled = true;
+            btn.innerHTML = '<div class="spinner" style="width:18px;height:18px;border-width:2px;"></div> Memproses...';
+
+            try {
+                const resp = await fetch(`${API}/api/dispensations`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        nama, nis, kelas, tanggal, jam_mulai, jam_selesai, alasan, keterangan,
+                        latitude: userLocation.lat,
+                        longitude: userLocation.lng,
+                        accuracy: userLocation.accuracy
+                    })
+                });
+
+                if (!resp.ok) {
+                    const errData = await resp.json();
+                    throw new Error(errData.error || 'Server error');
+                }
+                const result = await resp.json();
+
+                currentDispCode = result.kode_dispensasi;
+                currentDispId = result.id;
+                waMessageSent = false;
+
+                // Build WA message
+                const waMsg = buildWAMessage(nama, nis, kelas, tanggal, jam_mulai, jam_selesai, alasan, result.kode_dispensasi);
+                document.getElementById('wa-disp-code').textContent = result.kode_dispensasi;
+                document.getElementById('wa-message-preview').textContent = waMsg;
+
+                // Prepare receipt data
+                const tglFormatted = new Date(tanggal).toLocaleDateString('id-ID', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
+                document.getElementById('receipt-kode').textContent = result.kode_dispensasi;
+                document.getElementById('receipt-nama').textContent = nama;
+                document.getElementById('receipt-nis').textContent = nis;
+                document.getElementById('receipt-kelas').textContent = kelas;
+                document.getElementById('receipt-tanggal').textContent = tglFormatted;
+                document.getElementById('receipt-jam').textContent = `${jam_mulai} – ${jam_selesai} WIB`;
+                document.getElementById('receipt-alasan').textContent = alasan;
+                document.getElementById('receipt-waktu').textContent = new Date().toLocaleString('id-ID');
+                document.getElementById('receipt-watermark').textContent = result.kode_dispensasi;
+
+                showWAModal();
+                document.getElementById('dispensation-form').reset();
+                document.getElementById('leave-date').value = today;
+                pendingFormData = null;
+
+            } catch (err) {
+                showToast('Gagal mengajukan dispensasi: ' + err.message, 'danger');
+            }
+
+            btn.disabled = !gpsGranted;
+            btn.innerHTML = '<i class="fas fa-paper-plane"></i> Submit Dispensasi';
+        }
+
+        function buildWAMessage(nama, nis, kelas, tanggal, jamMulai, jamSelesai, alasan, kode) {
+            const tgl = new Date(tanggal).toLocaleDateString('id-ID', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
+            return `🔔 *PENGAJUAN DISPENSASI BARU*\n\n` +
+                `👤 *Nama:* ${nama}\n` +
+                `🆔 *NIS:* ${nis}\n` +
+                `🏫 *Kelas:* ${kelas}\n` +
+                `📅 *Tanggal:* ${tgl}\n` +
+                `🕐 *Jam:* ${jamMulai} – ${jamSelesai} WIB\n` +
+                `📋 *Alasan:* ${alasan}\n` +
+                `🎫 *Kode:* \`${kode}\`\n\n` +
+                `Mohon diproses. Terima kasih 🙏`;
+        }
+
+        function showWAModal() {
+            document.getElementById('wa-modal').classList.add('active');
+        }
+
+        function sendWAMessage() {
+            const msg = document.getElementById('wa-message-preview').textContent;
+            const encodedMsg = encodeURIComponent(msg);
+            const waUrl = `https://wa.me/6285869908475?text=${encodedMsg}`;
+            window.open(waUrl, '_blank');
+            waMessageSent = true;
+
+            if (currentDispId) {
+                fetch(`${API}/api/dispensations/${currentDispId}/wa-sent`, { method: 'PATCH' }).catch(() => { });
+            }
+
+            // Close WA modal, show receipt
+            document.getElementById('wa-modal').classList.remove('active');
+            document.getElementById('receipt-modal').classList.add('active');
+        }
+
+        // ===== TRACK STATUS =====
+        async function checkStatus() {
+            const code = document.getElementById('tracking-code').value.trim().toUpperCase();
+            if (!code) { showToast('Masukkan kode dispensasi!', 'warning'); return; }
+
+            const resultDiv = document.getElementById('tracking-result');
+            resultDiv.classList.remove('hidden');
+            resultDiv.innerHTML = '<div class="text-center mt-1"><div class="spinner" style="margin:0 auto;"></div></div>';
+
+            try {
+                const resp = await fetch(`${API}/api/dispensations?kode=${code}`);
+                const data = await resp.json();
+                const d = data[0];
+
+                if (d) {
+                    const statusMap = {
+                        menunggu: '<span class="badge badge-menunggu"><i class="fas fa-clock"></i> Menunggu</span>',
+                        disetujui: '<span class="badge badge-disetujui"><i class="fas fa-check"></i> Disetujui</span>',
+                        ditolak: '<span class="badge badge-ditolak"><i class="fas fa-times"></i> Ditolak</span>',
+                        ditunda: '<span class="badge badge-ditunda"><i class="fas fa-pause"></i> Ditunda</span>',
+                    };
+                    const tgl = new Date(d.tanggal_dispensasi).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+                    resultDiv.innerHTML = `
+                        <div class="status-card mt-2">
+                            <div class="status-header">
+                                <span class="status-title"><i class="fas fa-user"></i> ${d.nama_siswa}</span>
+                                ${statusMap[d.status] || d.status}
+                            </div>
+                            <p><strong>NIS:</strong> ${d.nis}</p>
+                            <p><strong>Kelas:</strong> ${d.kelas}</p>
+                            <p><strong>Tanggal:</strong> ${tgl}</p>
+                            <p><strong>Alasan:</strong> ${d.alasan}</p>
+                            <p><strong>Jam:</strong> ${d.jam_mulai} – ${d.jam_selesai}</p>
+                            ${d.catatan_guru ? `<p><strong>Catatan Guru:</strong> ${d.catatan_guru}</p>` : ''}
+                        </div>`;
+                } else {
+                    resultDiv.innerHTML = '<div class="alert alert-danger mt-2"><i class="fas fa-exclamation-circle"></i> Kode tidak ditemukan. Pastikan kode benar.</div>';
+                }
+            } catch {
+                resultDiv.innerHTML = '<div class="alert alert-danger mt-2"><i class="fas fa-exclamation-circle"></i> Gagal menghubungi server.</div>';
+            }
+        }
+
+        // ===== DEVELOPER LOGIN =====
+        async function devLogin() {
+            const username = document.getElementById('dev-username').value;
+            const password = document.getElementById('dev-password').value;
+            const errEl = document.getElementById('dev-error');
+            errEl.classList.add('hidden');
+
+            try {
+                const resp = await fetch(`${API}/api/auth/developer`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+                const data = await resp.json();
+                if (data.success) {
+                    sessionStorage.setItem('devToken', data.token);
+                    window.location.href = 'developer-dashboard.html';
+                } else {
+                    errEl.classList.remove('hidden');
+                }
+            } catch {
+                errEl.classList.remove('hidden');
+            }
+        }
+
+        document.getElementById('dev-password').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') devLogin();
+        });
+
+        // ===== AI ASSISTANT =====
+        function toggleAIPanel() {
+            aiOpen = !aiOpen;
+            document.getElementById('ai-panel').classList.toggle('open', aiOpen);
+        }
+
+        async function sendAIMessage() {
+            const input = document.getElementById('ai-input');
+            const msg = input.value.trim();
+            if (!msg) return;
+
+            appendAIMessage('user', msg);
+            input.value = '';
+            input.style.height = 'auto';
+
+            const sendBtn = document.getElementById('ai-send-btn');
+            sendBtn.disabled = true;
+
+            const typingId = 'typing_' + Date.now();
+            appendTyping(typingId);
+
+            try {
+                const resp = await fetch(`${API}/api/ai/chat`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: msg, session_id: aiSessionId })
+                });
+                const data = await resp.json();
+                removeElement(typingId);
+                appendAIMessage('bot', data.reply || 'Maaf, terjadi kesalahan.');
+            } catch {
+                removeElement(typingId);
+                appendAIMessage('bot', 'Maaf, tidak dapat terhubung ke server.');
+            }
+
+            sendBtn.disabled = false;
+        }
+
+        function appendAIMessage(role, content) {
+            const container = document.getElementById('ai-messages');
+            const div = document.createElement('div');
+            div.className = `ai-msg ${role}`;
+            div.innerHTML = `<div class="ai-msg-bubble">${content.replace(/\n/g, '<br>')}</div>`;
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function appendTyping(id) {
+            const container = document.getElementById('ai-messages');
+            const div = document.createElement('div');
+            div.className = 'ai-msg bot';
+            div.id = id;
+            div.innerHTML = '<div class="ai-msg-bubble"><div class="ai-typing"><span></span><span></span><span></span></div></div>';
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function removeElement(id) {
+            const el = document.getElementById(id);
+            if (el) el.remove();
+        }
+
+        function handleAIKey(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendAIMessage();
+            }
+        }
+
+        document.getElementById('ai-input').addEventListener('input', function () {
+            this.style.height = 'auto';
+            this.style.height = Math.min(this.scrollHeight, 80) + 'px';
+        });
+
+        // ===== UI HELPERS =====
+        function showModal(id) {
+            document.getElementById(id).classList.add('active');
+        }
+
+        function hideModal(id) {
+            if (id === 'wa-modal' && !waMessageSent) {
+                showToast('Anda harus mengirim pesan WhatsApp terlebih dahulu!', 'warning');
+                return;
+            }
+            document.getElementById(id).classList.remove('active');
+        }
+
+        function copyTrackingCode() {
+            const code = document.getElementById('receipt-kode').textContent;
+            navigator.clipboard.writeText(code).then(() => showToast('Kode disalin!', 'success'));
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            const icons = { success: 'check-circle', danger: 'exclamation-circle', warning: 'triangle-exclamation', info: 'info-circle' };
+            toast.innerHTML = `<i class="fas fa-${icons[type] || 'info-circle'}"></i> ${message}`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(60px)';
+                toast.style.transition = 'all 0.4s ease';
+                setTimeout(() => toast.remove(), 400);
+            }, 4000);
+        }
+    </script>
+</body>
+
+</html>

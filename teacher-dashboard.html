@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Guru - Dispensasi V2</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .filter-bar {
+            display: flex;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+            margin-bottom: 1.5rem;
+            align-items: center;
+        }
+
+        .filter-bar select,
+        .filter-bar input {
+            flex: 1;
+            min-width: 150px;
+            max-width: 200px;
+            padding: 0.55rem 0.875rem;
+        }
+
+        .stat-mini {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            margin-bottom: 1.5rem;
+        }
+
+        .stat-mini-card {
+            flex: 1;
+            min-width: 100px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 0.875rem 1rem;
+            text-align: center;
+        }
+
+        .stat-mini-card .num {
+            font-size: 1.5rem;
+            font-weight: 800;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .stat-mini-card .lbl {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .action-btns {
+            display: flex;
+            gap: 0.4rem;
+            flex-wrap: nowrap;
+        }
+
+        .realtime-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            background: rgba(16, 185, 129, 0.15);
+            color: #34d399;
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            border-radius: 50px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 3px 9px;
+        }
+
+        .realtime-badge .dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #10b981;
+            animation: dotBlink 1s ease infinite;
+        }
+
+        /* Leaflet map */
+        #leaflet-map {
+            height: 300px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            background: #0d1117;
+        }
+
+        .location-info {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.75rem;
+            margin-top: 0.875rem;
+        }
+
+        .location-info-item .label {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .location-info-item .value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            color: var(--text);
+            font-weight: 600;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="bg-animated">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="orb orb-3"></div>
+    </div>
+
+    <nav class="navbar">
+        <a href="index.html" class="navbar-brand">
+            <span>🎓</span> Dispensasi V2
+            <span class="brand-version">GURU</span>
+        </a>
+        <div class="navbar-user">
+            <span id="teacher-name" style="font-size:0.85rem;color:var(--text-secondary);"></span>
+            <button class="btn btn-danger btn-sm" onclick="doLogout()">
+                <i class="fas fa-sign-out-alt"></i> Logout
+            </button>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div style="margin-bottom:1.5rem;">
+            <h1 style="font-size:1.5rem;font-weight:800;">🖥️ Dashboard Guru</h1>
+            <p style="color:var(--text-secondary);font-size:0.9rem;">Pantau dan verifikasi pengajuan dispensasi siswa
+                secara real-time</p>
+        </div>
+
+        <!-- Mini Stats -->
+        <div class="stat-mini" id="stat-mini">
+            <div class="stat-mini-card">
+                <div class="num" id="s-total">-</div>
+                <div class="lbl">Total</div>
+            </div>
+            <div class="stat-mini-card" style="border-color:rgba(245,158,11,0.3)">
+                <div class="num" style="color:#fbbf24" id="s-menunggu">-</div>
+                <div class="lbl">Menunggu</div>
+            </div>
+            <div class="stat-mini-card" style="border-color:rgba(16,185,129,0.3)">
+                <div class="num" style="color:#34d399" id="s-disetujui">-</div>
+                <div class="lbl">Disetujui</div>
+            </div>
+            <div class="stat-mini-card" style="border-color:rgba(239,68,68,0.3)">
+                <div class="num" style="color:#f87171" id="s-ditolak">-</div>
+                <div class="lbl">Ditolak</div>
+            </div>
+        </div>
+
+        <!-- Filter bar -->
+        <div class="filter-bar">
+            <select id="filter-status" onchange="loadDispensations()">
+                <option value="">Semua Status</option>
+                <option value="menunggu">Menunggu</option>
+                <option value="disetujui">Disetujui</option>
+                <option value="ditolak">Ditolak</option>
+                <option value="ditunda">Ditunda</option>
+            </select>
+            <input type="text" id="filter-search" placeholder="Cari nama / kelas..." oninput="renderTable()"
+                style="max-width:220px;">
+            <button class="btn btn-secondary btn-sm" onclick="loadDispensations()">
+                <i class="fas fa-sync-alt"></i> Refresh
+            </button>
+        </div>
+
+        <!-- Table Card -->
+        <div class="card">
+            <div class="card-glow"></div>
+            <div class="table-container" id="table-wrapper">
+                <div class="text-center" style="padding:3rem;">
+                    <div class="spinner" style="margin:0 auto;"></div>
+                    <p style="color:var(--text-muted);margin-top:1rem;">Memuat data...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== Location Modal ===== -->
+    <div class="modal-overlay" id="location-modal">
+        <div class="modal" style="max-width:640px;">
+            <div class="modal-header">
+                <h3><i class="fas fa-map-location-dot" style="color:var(--info)"></i> Lokasi Siswa</h3>
+                <button class="modal-close" onclick="closeLocationModal()">×</button>
+            </div>
+            <div class="modal-body">
+                <div
+                    style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap;gap:0.5rem;">
+                    <div>
+                        <strong id="loc-student-name">-</strong>
+                        <span style="color:var(--text-muted);font-size:0.85rem;margin-left:0.5rem;"
+                            id="loc-kelas"></span>
+                    </div>
+                    <div class="realtime-badge" id="loc-live-badge" style="display:none;">
+                        <div class="dot"></div> LIVE
+                    </div>
+                </div>
+                <div id="leaflet-map"></div>
+                <div class="location-info" id="loc-info">
+                    <div class="location-info-item">
+                        <div class="label">Latitude</div>
+                        <div class="value" id="loc-lat">-</div>
+                    </div>
+                    <div class="location-info-item">
+                        <div class="label">Longitude</div>
+                        <div class="value" id="loc-lng">-</div>
+                    </div>
+                    <div class="location-info-item">
+                        <div class="label">Akurasi</div>
+                        <div class="value" id="loc-acc">-</div>
+                    </div>
+                    <div class="location-info-item">
+                        <div class="label">Waktu Submit</div>
+                        <div class="value" id="loc-time">-</div>
+                    </div>
+                </div>
+                <p style="font-size:0.78rem;color:var(--text-muted);margin-top:0.75rem;text-align:center;">
+                    <i class="fas fa-info-circle"></i> Lokasi diambil saat siswa mengisi formulir dispensasi.
+                </p>
+                <div style="text-align:center;margin-top:0.5rem;" id="loc-gmaps-link"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== Status Update Modal ===== -->
+    <div class="modal-overlay" id="status-modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3><i class="fas fa-edit"></i> Update Status</h3>
+                <button class="modal-close" onclick="hideModal('status-modal')">×</button>
+            </div>
+            <div class="modal-body">
+                <p style="margin-bottom:0.5rem;font-size:0.9rem;color:var(--text-secondary);">
+                    Siswa: <strong id="update-student-name" style="color:var(--text)"></strong>
+                </p>
+                <div class="form-group">
+                    <label>Status Baru</label>
+                    <select id="update-status">
+                        <option value="disetujui">✅ Disetujui</option>
+                        <option value="ditolak">❌ Ditolak</option>
+                        <option value="ditunda">⏸️ Ditunda</option>
+                        <option value="menunggu">⏳ Menunggu</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Catatan Guru (opsional)</label>
+                    <textarea id="update-catatan" placeholder="Catatan atau alasan perubahan status..."
+                        rows="3"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="hideModal('status-modal')">Batal</button>
+                <button class="btn btn-primary" onclick="submitStatusUpdate()">
+                    <i class="fas fa-save"></i> Simpan
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- Firebase JS SDK for real-time Firestore listeners -->
+    <script type="module">
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-app.js';
+        import { getFirestore, collection, onSnapshot, query, orderBy, doc, updateDoc } from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js';
+
+        // Updated project ID for dispensasi-fawwaw
+        const firebaseConfig = { projectId: 'dispensasi-fawwaw' };
+        const fbApp = initializeApp(firebaseConfig, 'teacher-client');
+        const fsdb = getFirestore(fbApp);
+
+        window._fsdb = fsdb;
+        window._fsCollection = collection;
+        window._fsQuery = query;
+        window._fsOrderBy = orderBy;
+        window._fsOnSnapshot = onSnapshot;
+        window._fsDoc = doc;
+        window._fsUpdateDoc = updateDoc;
+    </script>
+    <script>
+        const API = '';
+        let currentTeacher = null;
+        let dispensations = [];
+        let map = null;
+        let mapMarker = null;
+        let mapCircle = null;
+        let watchingDispId = null;
+        let updateDispId = null;
+        let unsubscribeRealtime = null;
+
+        // ===== AUTH =====
+        function requireAuth() {
+            const stored = localStorage.getItem('currentTeacher');
+            if (!stored) { window.location.href = 'login.html'; return null; }
+            return JSON.parse(stored);
+        }
+
+        function doLogout() {
+            localStorage.removeItem('currentTeacher');
+            window.location.href = 'login.html';
+        }
+
+        // ===== INIT =====
+        (function init() {
+            currentTeacher = requireAuth();
+            if (!currentTeacher) return;
+            document.getElementById('teacher-name').textContent = currentTeacher.name || currentTeacher.username;
+            loadDispensations();
+            initRealtimeListener();
+        })();
+
+        function initRealtimeListener() {
+            if (!window._fsOnSnapshot) {
+                setTimeout(initRealtimeListener, 300);
+                return;
+            }
+            const q = window._fsQuery(
+                window._fsCollection(window._fsdb, 'dispensasi'),
+                window._fsOrderBy('created_at', 'desc')
+            );
+            unsubscribeRealtime = window._fsOnSnapshot(q, (snap) => {
+                dispensations = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                updateStats();
+                renderTable();
+            });
+        }
+
+        // ===== LOAD DATA =====
+        async function loadDispensations() {
+            const status = document.getElementById('filter-status').value;
+            let url = `${API}/api/dispensations`;
+            if (status) url += `?status=${status}`;
+
+            try {
+                const resp = await fetch(url);
+                dispensations = await resp.json();
+                updateStats();
+                renderTable();
+            } catch {
+                document.getElementById('table-wrapper').innerHTML = '<div class="alert alert-danger" style="margin:2rem;">Gagal memuat data. Pastikan server berjalan.</div>';
+            }
+        }
+
+        function updateStats() {
+            document.getElementById('s-total').textContent = dispensations.length;
+            document.getElementById('s-menunggu').textContent = dispensations.filter(d => d.status === 'menunggu').length;
+            document.getElementById('s-disetujui').textContent = dispensations.filter(d => d.status === 'disetujui').length;
+            document.getElementById('s-ditolak').textContent = dispensations.filter(d => d.status === 'ditolak').length;
+        }
+
+        function renderTable() {
+            const search = document.getElementById('filter-search').value.toLowerCase();
+            let data = dispensations;
+            if (search) {
+                data = dispensations.filter(d =>
+                    (d.nama_siswa || '').toLowerCase().includes(search) ||
+                    (d.kelas || '').toLowerCase().includes(search) ||
+                    (d.kode_dispensasi || '').toLowerCase().includes(search)
+                );
+            }
+
+            if (data.length === 0) {
+                document.getElementById('table-wrapper').innerHTML = `
+                    <div class="text-center" style="padding:3rem;">
+                        <div style="font-size:3rem;margin-bottom:1rem;">📋</div>
+                        <p style="color:var(--text-muted);">Tidak ada data dispensasi ditemukan</p>
+                    </div>`;
+                return;
+            }
+
+            const statusBadge = {
+                menunggu: '<span class="badge badge-menunggu"><i class="fas fa-clock"></i> Menunggu</span>',
+                disetujui: '<span class="badge badge-disetujui"><i class="fas fa-check"></i> Disetujui</span>',
+                ditolak: '<span class="badge badge-ditolak"><i class="fas fa-times"></i> Ditolak</span>',
+                ditunda: '<span class="badge badge-ditunda"><i class="fas fa-pause"></i> Ditunda</span>',
+            };
+
+            const rows = data.map(d => {
+                const tgl = new Date(d.tanggal_dispensasi).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+                const waIcon = d.wa_sent ? '<i class="fab fa-whatsapp" style="color:#22c55e" title="WA terkirim"></i>' : '<i class="fab fa-whatsapp" style="color:var(--text-muted)" title="WA belum terkirim"></i>';
+                const escapedId = d.id;
+                const escapedNama = (d.nama_siswa || '').replace(/'/g, "\\'");
+                const escapedKelas = (d.kelas || '').replace(/'/g, "\\'");
+                return `<tr>
+                    <td><strong>${d.kode_dispensasi}</strong></td>
+                    <td>
+                        <strong>${d.nama_siswa}</strong><br>
+                        <span style="font-size:0.78rem;color:var(--text-muted)">NIS: ${d.nis}</span>
+                    </td>
+                    <td><span class="badge" style="background:rgba(99,102,241,0.15);color:#a78bfa;border:1px solid rgba(99,102,241,0.3)">${d.kelas}</span></td>
+                    <td>${tgl}<br><span style="font-size:0.78rem;color:var(--text-muted)">${d.jam_mulai} – ${d.jam_selesai}</span></td>
+                    <td style="max-width:180px;"><span style="font-size:0.85rem">${d.alasan}</span></td>
+                    <td>${statusBadge[d.status] || d.status}</td>
+                    <td>${waIcon}</td>
+                    <td>
+                        <div class="action-btns">
+                            <button class="btn btn-info btn-sm" onclick="viewLocation('${escapedId}', '${escapedNama}', '${escapedKelas}')" title="Lihat Lokasi">
+                                <i class="fas fa-map-location-dot"></i> Lokasi
+                            </button>
+                            <button class="btn btn-secondary btn-sm" onclick="openStatusModal('${escapedId}', '${escapedNama}')" title="Update Status">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>`;
+            }).join('');
+
+            document.getElementById('table-wrapper').innerHTML = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Kode</th>
+                            <th>Siswa</th>
+                            <th>Kelas</th>
+                            <th>Tanggal / Jam</th>
+                            <th>Alasan</th>
+                            <th>Status</th>
+                            <th>WA</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>${rows}</tbody>
+                </table>`;
+        }
+
+        // ===== LOCATION MAP =====
+        async function viewLocation(dispId, nama, kelas) {
+            watchingDispId = dispId;
+            document.getElementById('loc-student-name').textContent = nama;
+            document.getElementById('loc-kelas').textContent = `Kelas ${kelas}`;
+            document.getElementById('loc-live-badge').style.display = 'none';
+            document.getElementById('loc-lat').textContent = '-';
+            document.getElementById('loc-lng').textContent = '-';
+            document.getElementById('loc-acc').textContent = '-';
+            document.getElementById('loc-time').textContent = '-';
+            document.getElementById('loc-gmaps-link').innerHTML = '';
+            document.getElementById('location-modal').classList.add('active');
+
+            // Init/refresh map
+            setTimeout(async () => {
+                if (!map) {
+                    map = L.map('leaflet-map', { zoomControl: true }).setView([-6.8057694, 110.8430016], 15);
+                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                        attribution: '© OpenStreetMap',
+                        maxZoom: 19
+                    }).addTo(map);
+                } else {
+                    map.invalidateSize();
+                }
+
+                try {
+                    const resp = await fetch(`${API}/api/locations/${dispId}`);
+                    const locs = await resp.json();
+                    if (locs.length > 0) {
+                        const loc = locs[0];
+                        updateMapPosition(loc.latitude, loc.longitude, loc.accuracy_meter, loc.timestamp);
+                    } else {
+                        document.getElementById('loc-lat').textContent = 'Tidak ada data GPS';
+                        document.getElementById('loc-lng').textContent = '-';
+                    }
+                } catch (e) {
+                    document.getElementById('loc-lat').textContent = 'Gagal memuat';
+                }
+            }, 200);
+        }
+
+        function updateMapPosition(lat, lng, accuracy, timestamp) {
+            if (!map) return;
+
+            const pos = [parseFloat(lat), parseFloat(lng)];
+            map.setView(pos, 16, { animate: true });
+
+            if (mapMarker) { mapMarker.remove(); mapMarker = null; }
+            if (mapCircle) { mapCircle.remove(); mapCircle = null; }
+
+            const icon = L.divIcon({
+                className: '',
+                html: `<div style="
+                    width:20px;height:20px;background:#6366f1;border:3px solid white;
+                    border-radius:50%;box-shadow:0 0 0 6px rgba(99,102,241,0.3),0 2px 10px rgba(0,0,0,0.5);
+                    animation:dotBlink 1.2s ease infinite;
+                "></div>`,
+                iconSize: [20, 20],
+                iconAnchor: [10, 10]
+            });
+            mapMarker = L.marker(pos, { icon }).addTo(map)
+                .bindPopup(`<strong>${document.getElementById('loc-student-name').textContent}</strong><br>${parseFloat(lat).toFixed(6)}, ${parseFloat(lng).toFixed(6)}`).openPopup();
+
+            if (accuracy) {
+                mapCircle = L.circle(pos, { radius: accuracy, color: '#6366f1', fillOpacity: 0.08, weight: 1 }).addTo(map);
+            }
+
+            document.getElementById('loc-lat').textContent = parseFloat(lat).toFixed(6);
+            document.getElementById('loc-lng').textContent = parseFloat(lng).toFixed(6);
+            document.getElementById('loc-acc').textContent = accuracy ? `±${Math.round(accuracy)}m` : '-';
+            document.getElementById('loc-time').textContent = timestamp
+                ? new Date(timestamp).toLocaleString('id-ID')
+                : '-';
+            document.getElementById('loc-live-badge').style.display = 'inline-flex';
+            document.getElementById('loc-gmaps-link').innerHTML = `<a href="https://maps.google.com/?q=${lat},${lng}" target="_blank" class="btn btn-info btn-sm"><i class="fas fa-map"></i> Buka di Google Maps</a>`;
+        }
+
+        function closeLocationModal() {
+            document.getElementById('location-modal').classList.remove('active');
+            watchingDispId = null;
+            if (mapMarker) { mapMarker.remove(); mapMarker = null; }
+            if (mapCircle) { mapCircle.remove(); mapCircle = null; }
+        }
+
+        // ===== STATUS UPDATE =====
+        function openStatusModal(id, nama) {
+            updateDispId = id;
+            document.getElementById('update-student-name').textContent = nama;
+            const d = dispensations.find(d => d.id === id);
+            if (d) document.getElementById('update-status').value = d.status;
+            document.getElementById('update-catatan').value = '';
+            document.getElementById('status-modal').classList.add('active');
+        }
+
+        async function submitStatusUpdate() {
+            const status = document.getElementById('update-status').value;
+            const catatan = document.getElementById('update-catatan').value;
+
+            try {
+                const resp = await fetch(`${API}/api/dispensations/${updateDispId}/status`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ status, catatan_guru: catatan, guru_name: currentTeacher.name })
+                });
+                if (!resp.ok) throw new Error('Failed');
+                hideModal('status-modal');
+                showToast(`Status berhasil diubah menjadi "${status}"`, 'success');
+                loadDispensations();
+            } catch {
+                showToast('Gagal mengubah status', 'danger');
+            }
+        }
+
+        // ===== HELPERS =====
+        function hideModal(id) {
+            document.getElementById(id).classList.remove('active');
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            const icons = { success: 'check-circle', danger: 'exclamation-circle', warning: 'triangle-exclamation', info: 'info-circle' };
+            toast.innerHTML = `<i class="fas fa-${icons[type] || 'info-circle'}"></i> ${message}`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(60px)';
+                toast.style.transition = 'all 0.4s ease';
+                setTimeout(() => toast.remove(), 400);
+            }, 4000);
+        }
+
+        // Auto-refresh every 30s
+        setInterval(loadDispensations, 30000);
+    </script>
+</body>
+
+</html>
